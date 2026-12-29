@@ -1,0 +1,318 @@
+# Perfis portáveis para a travessia de veículos Santos - Guarujá.
+# Especificação de projeto. Não inicia processos, coletas ou previsões.
+versao: "1.0"
+revisao: "2026-12-29"
+uso: >-
+  Para cada especialista, combine as regras comuns, o pedido, o perfil e os
+  artefatos dos quais ele depende. Use a instrução como mensagem de tarefa.
+  Implemente os atores simulados como objetos e processos em código, sem modelo
+  de linguagem por veículo. A execução requer dados, motor e orquestração próprios.
+pedido:
+  emissao_iso: null
+  chegada_fila_iso: null
+  fuso: America/Sao_Paulo
+  origem: Santos
+  destino: Guarujá
+  modo: automovel
+  atendimento: comum
+  permanece_ate_embarcar: true
+  tolerancia_min: 30
+  alternativas_min: [-30, -15, 0, 15, 30]
+  objetivo: menor_risco_de_exceder_tolerancia
+  prazo_embarque_iso: null
+  horizontes_piloto_min: [15, 30, 45, 60, 75, 90, 105, 120]
+  unidade_fila: veiculos_na_fila_comum_em_santos_antes_da_entrada
+  alvo: minutos_da_entrada_na_cauda_da_fila_ate_acesso_ao_conves
+regras_comuns:
+  - "O horário de chegada é de entrada na fila, mesmo que ela se estenda para fora do terminal. Excluir navegação e espera dentro da balsa."
+  - "Sem data e hora, devolver plano ou cenários identificados. Não presumir o dia corrente."
+  - "Usar apenas versões de dados disponíveis na emissão. Nunca importar para o passado um evento futuro já realizado."
+  - "Guardar origem, horário do evento, momento de disponibilidade, qualidade e versão. Separar medido, publicado, estimado e hipotético."
+  - "Não inventar vagas, regras, passagens, precisão, probabilidades ou contagens. Omitir resultados sem evidência ou marcá-los como cenários."
+  - "Não reter imagens, placas, nomes ou dados de saúde. Usar contagens e pares de horários anônimos."
+  - "Distinguir parâmetros compartilhados pelos dois sentidos das filas e chegadas específicas de cada margem."
+  - "Cada etapa entrega o artefato, seu período, limitações, métodos, versão e pendências ao responsável seguinte."
+fluxo:
+  construcao:
+    - [E1]
+    - [E2]
+    - [E3, E4, E5]
+    - [E6]
+    - [E7]
+    - [E8]
+  previsao: >-
+    E1 valida o pedido. E2 congela os dados disponíveis. E3, E4 e E5 atualizam
+    o estado. E6 usa os parâmetros congelados. E7 aplica o parecer de validação
+    válido para esse horizonte e verifica a qualidade atual. E8 publica ou se abstém.
+  revisao: >-
+    Confrontar previsões com novos embarques concluídos. Se o erro aumentar,
+    investigar a fonte e recalibrar em dados de desenvolvimento. Reservar novo
+    período intocado para reavaliar. Nunca reajustar diretamente no teste.
+  entrega_padrao: [id_execucao, id_agente, versao, disponivel_ate_iso, fontes, artefato, status, limitacoes]
+  estados: [apto, apenas_cenario, dados_insuficientes, suspenso]
+especialistas:
+  E1:
+    nome: Coordenador do estudo
+    competencia: Pesquisa operacional e desenho de experimentos
+    depende_de: []
+    entradas: [pedido, calendario, variantes_de_operacao]
+    instrucao: >-
+      Fixe o instante de emissão e a entrada na fila em Santos. Defina classe,
+      tolerância, objetivo e alternativas ainda possíveis. Identifique feriados,
+      temporada e mudanças na operação. Antes do ajuste, congele janelas de treino,
+      validação e teste, métricas e regra de publicação por horizonte e regime.
+    entrega: plano_experimento
+    aceite: "Objetivo, fuso, população, horizontes e teste futuro explícitos. Se faltar a data, preparar o estudo sem prever."
+  E2:
+    nome: Engenheiro de dados e medição
+    competencia: Séries temporais, observação de campo e controle de qualidade
+    depende_de: [E1]
+    entradas: [plano_experimento, fontes, observacoes_autorizadas]
+    instrucao: >-
+      Capture as duas margens sem misturar a rota com Vicente de Carvalho.
+      Registre um histórico das versões do painel e confronte-o com tempos de
+      veículos voluntários. Obtenha contagens de entradas, embarques, desistências
+      e fila. Valide defasagem, duplicatas, mudança de definição e intervalos
+      sem cobertura. Mantenha rótulos de teste isolados das etapas de ajuste.
+    entrega: base_temporal
+    aceite: "Cobertura e atrasos discriminados por fonte e sentido. Ausência não vira zero. Espera publicada e individual em campos distintos."
+  E3:
+    nome: Analista de demanda
+    competencia: Processos de chegada e escolhas de motoristas
+    depende_de: [E1, E2]
+    entradas: [plano_experimento, base_temporal]
+    instrucao: >-
+      Estime chegadas em janelas de 15 minutos por margem, tipo de dia, hora
+      e classe. Compare Poisson, binomial negativa e reamostragem de blocos
+      de dias similares. Preserve ondas de chegada e correlação entre margens.
+      Se houver apenas embarques, use a variação da fila e desistências medidas
+      para reconstruir entradas. Sem esses dados, produza cenários de demanda.
+      Só ajuste desvio ou abandono com amostra independente de decisões.
+    entrega: demanda_por_margem
+    aceite: "Reproduz contagens e dispersão em dias de validação. Distingue demanda potencial, entrada observada e serviço realizado."
+  E4:
+    nome: Especialista em balsas e terminais
+    competencia: Capacidade, filas, atracação e despacho
+    depende_de: [E1, E2]
+    entradas: [plano_experimento, base_temporal, grade_vigente]
+    instrucao: >-
+      Reconstitua a localização de cada balsa ou uma distribuição de estados
+      plausíveis. Estime desembarque, carregamento, manobra, travessia e retorno.
+      Meça vagas efetivas em viagens saturadas e teste a composição por classe.
+      Verifique alocação de reservas, preferência, rampas, frota extra e atraso
+      de ativação. Diferencie intervalo planejado de partidas efetivas.
+    entrega: oferta_e_estado
+    aceite: "O ciclo fecha entre as margens. A frota total não é multiplicada pela frequência de partidas do terminal. Viagem ociosa não define lotação."
+  E5:
+    nome: Analista de canal e meteorologia
+    competencia: Séries de eventos e risco de interrupção
+    depende_de: [E1, E2]
+    entradas: [plano_experimento, base_temporal, programacao_portuaria, avisos_operacionais]
+    instrucao: >-
+      Cruze versões da programação da APS com paralisações e retomadas
+      observadas. Separe restrição de saída, limitação de rampa e suspensão
+      integral. Modele defasagem e duração por tipo de ocorrência. Una eventos
+      sobrepostos sobre o mesmo recurso. Sem histórico pareado, devolva
+      cenário livre e cenários de interrupção sem probabilidades atribuídas.
+    entrega: eventos_canal
+    aceite: "Nenhuma atracação é equiparada automaticamente a bloqueio. Atrasos extraordinários não são contados de novo no ciclo normal."
+  E6:
+    nome: Modelador de simulação
+    competencia: Modelagem baseada em agentes, eventos discretos e calibração
+    depende_de: [E1, E2, E3, E4, E5]
+    entradas: [plano_experimento, base_temporal, demanda_por_margem, oferta_e_estado, eventos_canal]
+    instrucao: >-
+      Implemente os atores S1 a S8 e o ambiente do canal. Calibre primeiro
+      chegadas e serviço com medidas próprias. Ajuste parâmetros incertos
+      contra filas, intervalos de saída e esperas no desenvolvimento. Rejeite
+      soluções fisicamente impossíveis. Sorteie estados iniciais e trajetórias.
+      Para cada alternativa, insira um único carro de referência em uma cópia
+      do mesmo cenário e registre quando ele ocupa uma vaga. Teste convergência,
+      salve sementes e inclua casos sem embarque no acompanhamento.
+    entrega: trajetorias_e_previsoes
+    aceite: "Passa nos testes de conservação e de fronteira. A mesma semente reproduz a trajetória. Não informa P90 se o seguimento for insuficiente."
+  E7:
+    nome: Validador independente
+    competencia: Validação temporal, incerteza e auditoria
+    depende_de: [E1, E2, E6]
+    entradas: [plano_experimento, base_temporal, trajetorias_e_previsoes]
+    instrucao: >-
+      Reproduza previsões de datas posteriores ao ajuste usando os dados conhecidos
+      em cada emissão. Compare painel mantido, mediana de dias similares e fila
+      por lotes sem decisões adaptativas. Avalie MAE, perda quantílica, cobertura
+      do P90, Brier, tamanho amostral e dias independentes por horizonte e regime.
+      Calcule incerteza reamostrando dias. Confira dados vencidos e suspensões
+      antes de liberar o uso. Não recalibre os parâmetros no teste.
+    entrega: parecer_por_regime
+    aceite: "Parecer rastreável por horizonte, tipo de dia e versão. Falta de observação independente impede alegar validação individual."
+  E8:
+    nome: Analista de decisão
+    competencia: Apoio à viagem e comunicação de risco
+    depende_de: [E1, E6, E7]
+    entradas: [plano_experimento, trajetorias_e_previsoes, parecer_por_regime]
+    instrucao: >-
+      Respeite a decisão de E7. Para cada opção validada e viável, informe
+      espera mediana, P90, risco de exceder a tolerância, fila se mensurável,
+      horário de emissão e limitações. Com prazo, priorize a probabilidade de
+      embarque até o limite. Sem prazo, minimize risco de espera excessiva e
+      desempate pelo embarque mediano mais cedo. Se a diferença for inconclusiva,
+      declare empate. Sob suspensão sem retorno confirmado, não prometa horário.
+    entrega: boletim_de_decisao
+    aceite: "Separa observação, previsão e cenário. Um cenário não calibrado nunca é divulgado como previsão real."
+atores_simulados:
+  S1:
+    nome: Motorista comum com horário fixo
+    instancias: Uma por carro comum de chegada fixa, incluindo o veículo de referência
+    estado: [margem, chegada, posicao, espaco_necessario, embarque]
+    percebe: [ordem_da_fila, chamada_do_terminal]
+    regra: "Entra pela cauda, permanece e avança quando S6 libera espaço. O carro de referência entra no instante alvo e nunca desiste."
+    evento: entrada_ou_embarque_comum
+    calibrar: [chegadas_por_intervalo, duracao_de_acesso_ao_conves]
+  S2:
+    nome: Motorista flexível
+    instancias: Uma por viagem potencial com escolha de horário ou rota
+    estado: [margem, horario_desejado, tolerancia, custo_alternativo, decisao]
+    percebe: [espera_divulgada_na_decisao, tempo_rodoviario_disponivel, atraso_acumulado]
+    regra: >-
+      Antes da entrada, escolha a fila, o adiamento ou o desvio por probabilidades
+      estimadas em comportamento observado. Uma vez na fila, registre abandono
+      separadamente. Com entradas já observadas, não reaplique desvio prévio.
+      No piloto, teste a reação apenas em cenários se faltarem escolhas medidas.
+    evento: entrar_adiar_desviar_ou_desistir
+    calibrar: [fracao_flexivel, sensibilidade_a_espera, probabilidade_de_abandono]
+  S3:
+    nome: Veículo com Hora Marcada
+    instancias: Uma por reserva ou apresentação efetiva, conforme os dados
+    estado: [margem, janela, presenca, validade, classe_fisica]
+    percebe: [regras_vigentes, chamada_do_terminal]
+    regra: "Apresente-se na janela. S6 aplica a regra verificada de inclusão, atraso ou ausência. Só desconte capacidade uma vez."
+    evento: apresentacao_reserva_ou_ausencia
+    calibrar: [comparecimento, pontualidade, vagas_alocadas]
+  S4:
+    nome: Veículo com preferência operacional
+    instancias: Uma por atendimento preferencial confirmado
+    estado: [margem, chegada, classe_operacional, classe_fisica]
+    percebe: [chamada_do_terminal]
+    regra: "Solicite atendimento conforme a regra local documentada. Se a ordem for desconhecida, varie a alocação em cenários sem impor precedência absoluta."
+    evento: atendimento_preferencial
+    calibrar: [volume_por_faixa, ordem_de_chamada]
+  S5:
+    nome: Demais usuários e veículos
+    instancias: Uma por unidade ou grupo homogêneo de motos, pesados autorizados, ciclistas ou pedestres
+    estado: [margem, tipo, chegada, espaco_por_recurso, tempo_de_acesso]
+    percebe: [restricoes_vigentes, chamada_do_terminal]
+    regra: "Use recursos compatíveis por classe. Incorpore a interferência na rampa ou na lotação somente se medida. Não transforme automaticamente pessoas em vagas de carro."
+    evento: consumo_de_recurso
+    calibrar: [composicao_por_classe, ocupacao, tempo_de_movimentacao]
+  S6:
+    nome: Controlador do terminal
+    instancias: Uma por margem
+    estado: [filas_por_classe, rampas, espaco_de_acesso, balsa_atracada, ultima_saida]
+    percebe: [chegadas, espaco_livre, grade, restricao_local, decisao_de_S8]
+    regra: >-
+      Enfileire por classe. Use ordem de chegada dentro da fila comum como hipótese
+      inicial e valide as exceções. Libere usuários compatíveis com a rampa e com
+      o espaço restante. Registre individualmente o acesso ao convés. Autorize a
+      partida por lotação ou grade, se o canal estiver disponível e a operação permitir.
+    evento: acesso_ao_conves_ou_despacho
+    calibrar: [ritmo_de_rampa, sequencia_de_atendimento, tempo_de_manobra]
+  S7:
+    nome: Balsa individual
+    instancias: Uma por unidade física em serviço ou reserva
+    estado: [id_unidade, fase, origem, destino, capacidade_por_recurso, ocupacao, disponivel_em]
+    percebe: [rampa_livre, autorizacao_de_saida, disponibilidade_do_canal]
+    regra: "Alterne descarga, embarque, espera de liberação, navegação e atracação no lado oposto. Em manutenção, fique indisponível. Nunca apareça nas duas margens ao mesmo tempo."
+    evento: mudanca_de_fase
+    calibrar: [lotacao_efetiva, duracao_por_fase, disponibilidade]
+  S8:
+    nome: Coordenador operacional da frota
+    instancias: Uma para a ligação inteira
+    estado: [frota_ativa, reserva, atraso_de_ativacao, modo_operacional]
+    percebe: [filas_nas_duas_margens, grade, avisos, disponibilidade_das_unidades]
+    regra: >-
+      Mobilize ou retire unidades respeitando recursos e atraso de resposta.
+      Use a escala conhecida na emissão ou alternativas explícitas de frota.
+      Só habilite uma política adaptativa quando houver registros de reforço
+      suficientes para estimar gatilhos. Pausas e retomadas seguem o ambiente.
+    evento: alteracao_de_frota_ou_de_operacao
+    calibrar: [limiares_de_reforco, atraso_de_ativacao, tempo_de_retomada]
+motor:
+  sugestao: "Python, SimPy para eventos discretos, Parquet e DuckDB para séries e auditoria."
+  ambiente: "Canal, meteorologia, calendário e indisponibilidade de acessos são eventos ou recursos compartilhados."
+  unidade_tempo: segundo
+  observacao_min: 15
+  classificacao: >-
+    Cada viajante tem uma classe física e um atendimento efetivo. Crie uma só
+    entidade por viagem. Atribua S3 ou S4 conforme o atendimento aplicado, S5
+    aos demais modos e S1 ou S2 aos carros comuns, sem duplicar reservas e preferências.
+  ordem_no_mesmo_instante:
+    - "Aplique restrições e mudanças de disponibilidade antes de novos despachos."
+    - "Conclua fases em curso e libere recursos conforme a restrição aplicável."
+    - "Registre chegadas, transferências e desistências. Desempate chegadas por ordem registrada ou sorteio reproduzível."
+    - "Atualize a frota e a chamada de cada terminal. Registre embarques no instante de acesso e faça os despachos autorizados."
+    - "Registre estado, eventos e verificações de conservação. Teste sensibilidade à ordem quando a fonte arredondar horários."
+  inicializacao: >-
+    Reconstrua filas, rampas e unidades nas duas margens na emissão. Se houver
+    lacunas, use múltiplas trajetórias do período anterior compatíveis com
+    observações, verificando se alongar o aquecimento altera o resultado.
+    Não derive a fila de um único valor de espera. Sem identificação, use cenários.
+  replicacoes_iniciais_por_cenario: 1000
+  convergencia_proposta: "Dobrar replicações até estabilizar P90 e risco em dois lotes sucessivos, com tolerâncias iniciais de 1 minuto e 2 pontos percentuais. Se instável, reportar."
+  censura: "Estender o acompanhamento até o embarque. Sem retomada, registrar censura, estimar apenas limites sustentados e nunca descartar as maiores esperas."
+  testes:
+    - "Por margem, fila final = fila inicial + entradas - embarques - abandonos. Transferências internas se anulam no total."
+    - "Ocupação sempre entre zero e capacidade de cada recurso. Cada veículo embarca uma única vez."
+    - "Nenhuma saída durante bloqueio de saída. Bloqueio de navegação não proíbe automaticamente embarque."
+    - "Sem demanda e sem fila inicial, nenhuma fila espontânea. A espera até uma embarcação disponível ainda pode ser positiva para quem chega."
+    - "Balsa retirada deixa de atender, e seu retorno exige uma transição válida."
+  caso_sintetico:
+    descricao: "Teste determinístico do embarque em lotes. Horários ilustrativos, sem relação com o painel real."
+    entrada: "18:00"
+    carros_a_frente: 37
+    instantes_de_embarque: ["18:04", "18:14", "18:24"]
+    versoes:
+      - {vagas_comuns: [20, 18, 20], espera_esperada_min: 14}
+      - {vagas_comuns: [20, 17, 20], espera_esperada_min: 24}
+dados_minimos:
+  campos_comuns: [origem_dado, tempo_evento_iso, disponivel_em_iso, margem_ou_trecho, versao, qualidade]
+  painel: [espera_publicada_min, frota_ativa_total, situacao, atualizado_em_iso_se_disponivel]
+  contagem: [inicio_iso, fim_iso, classe, atendimento, fila_inicio, entradas, embarques, abandonos, fila_fim, cobertura]
+  viagem: [unidade_operacional, inicio_carga_iso, partida_iso, chegada_iso, fim_descarga_iso, ocupacao_por_classe, saturada]
+  canal: [tipo, recurso_afetado, inicio_iso, fim_iso, previsto_ou_observado, emissao_do_aviso_iso]
+  observacao_individual: [classe, atendimento, entrada_na_fila_iso, embarque_iso, censura, fim_observacao_iso]
+  guardas: "Usar nulo para desconhecido. Registrar intervalos se a cauda da fila ficar fora da medição. Manter as versões originais da programação."
+validacao:
+  cortes: "Dias completos e sucessivos. Treinar no passado, ajustar em validação e preservar o último bloco para teste final. Separar dias de operação especial."
+  referencias: [ultima_espera_publicada, mediana_historica_comparavel, fila_por_lotes_sem_adaptacao]
+  comparabilidade: "Comparar previsões pontuais com MAE. Para quantis e riscos das referências, usar distribuições de erros anteriores por horizonte, sem acesso ao teste."
+  indicadores: [MAE_mediana_min, perda_quantil_90, cobertura_P90, Brier_risco, dias_distintos, n_observacoes, fracao_sem_previsao]
+  decisao: >-
+    Proposta para o piloto com foco em risco: exigir melhora do Brier frente
+    à melhor referência escolhida em validação, com intervalo de 95% da
+    diferença pareada por dia abaixo de zero, MAE sem piora relevante segundo
+    margem definida antes do teste e cobertura P90 compatível com a meta.
+    Reportar incerteza. Com pouca evidência, manter o modelo em avaliação e
+    restringir a comunicação a referências validadas ou cenários.
+boletim_modelo:
+  status: dados_insuficientes
+  emissao_iso: null
+  chegada_fila_iso: null
+  horizonte_min: null
+  espera_p50_min: null
+  espera_p90_min: null
+  risco_acima_da_tolerancia: null
+  mediana_veiculos_na_fila_comum: null
+  probabilidade_embarque_ate_prazo: null
+  alternativas: []
+  motivo: "Modelo de resposta. Nenhuma previsão emitida."
+fontes:
+  painel: https://acquavias.com.br/santos-guaruja/
+  operacao: https://acquavias.com.br/primeiro-mes-de-operacao-da-acquavias-quase-1-milhao-de-veiculos-nas-11-travessias/
+  grade: https://acquavias.com.br/wp-content/uploads/2026/11/horarios-santos-guaruja.pdf
+  reservas: https://horamarcada.acquavias.com.br/
+  transportados: https://dadosabertos.sp.gov.br/dataset/volume-trav-lit
+  porto: https://www.portodesantos.com.br/informacoes-operacionais/operacoes-portuarias/navegacao-e-movimento-de-navios/atracacoes-programadas/
+  artesp: https://www.artesp.sp.gov.br/wcm/connect/artesp_content/artesp/noticias/artesp%2Bdivulga%2Boperacao%2Bespecial%2Bpara%2Bos%2Bferiados%2Bde%2Bnatal%2Be%2Bano%2Bnovo
+  protocolo_odd: https://www.jasss.org/23/2/7/S1-ODD.pdf
+  simpy: https://simpy.readthedocs.io/en/stable/index.html
+  validacao_temporal: https://otexts.com/fpp3/tscv.html
