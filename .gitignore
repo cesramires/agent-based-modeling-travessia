@@ -1,0 +1,32 @@
+# Material de campo e dados privados
+/data/
+/dados/
+/var/
+/runs/
+/out/
+/output/
+/notebooks/.ipynb_checkpoints/
+*.parquet
+*.duckdb*
+*.sqlite*
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Estado local e ambientes Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.DS_Store
+Thumbs.db
+.codex/*
+!.codex/agents/
+.codex/agents/*
+!.codex/agents/*.toml
